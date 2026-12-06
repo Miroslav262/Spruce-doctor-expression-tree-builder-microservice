@@ -81,19 +81,28 @@ function buildIndexExpression(parameters, indexName) {
         return image.updateMask(mask).divide(10000);
     }
 
-    const collection = ee.ImageCollection(
+    const initialCollection = ee.ImageCollection(
         'COPERNICUS/S2_SR_HARMONIZED'
     )
         .filterBounds(geometry)
-        .filterDate(dateStart, dateEnd)
-        .filter(
-            ee.Filter.lt(
-                'CLOUDY_PIXEL_PERCENTAGE',
-                cloudMax
-            )
-        );
-    logCollectionInfo(initialCollection, `${indexName} BEFORE CLOUD FILTER`);
-    logCollectionInfo(collection, `${indexName} AFTER CLOUD FILTER`);
+        .filterDate(dateStart, dateEnd);
+
+    const collection = initialCollection.filter(
+        ee.Filter.lt(
+            'CLOUDY_PIXEL_PERCENTAGE',
+            cloudMax
+        )
+    );
+
+    logCollectionInfo(
+        initialCollection,
+        `${indexName} BEFORE CLOUD FILTER`
+    );
+
+    logCollectionInfo(
+        collection,
+        `${indexName} AFTER CLOUD FILTER`
+    );
 
     const composite = collection
         .map(maskS2clouds)
