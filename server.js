@@ -49,6 +49,32 @@ function logCollectionInfo(collection, indexName) {
     });
 }
 
+function logImageStats(image, geometry, indexName, label) {
+
+    image.reduceRegion({
+        reducer: ee.Reducer.minMax(),
+        geometry: geometry,
+        scale: 20,
+        maxPixels: 1e9,
+        tileScale: 4
+    }).evaluate((stats, error) => {
+
+        if (error) {
+            console.error(
+                `[${indexName}] ${label} error:`,
+                error
+            );
+
+            return;
+        }
+
+        console.log(
+            `[${indexName}] ${label}:`,
+            stats
+        );
+    });
+}
+
 function buildIndexExpression(parameters, indexName) {
 
     const feature = JSON.parse(parameters.geoJson);
@@ -110,6 +136,38 @@ function buildIndexExpression(parameters, indexName) {
         .median()
         .clip(geometry);
 
+    logImageStats(
+        composite,
+        geometry,
+        indexName,
+        'COMPOSITE STATISTICS'
+    );
+
+    composite.mask()
+        .reduceRegion({
+            reducer: ee.Reducer.sum(),
+            geometry: geometry,
+            scale: 20,
+            maxPixels: 1e9,
+            tileScale: 4
+        })
+        .evaluate((stats, error) => {
+
+            if (error) {
+                console.error(
+                    `[${indexName}] Valid pixels error:`,
+                    error
+                );
+
+                return;
+            }
+
+            console.log(
+                `[${indexName}] VALID PIXELS BY BAND:`,
+                stats
+            );
+        });
+
     let result;
 
     switch (indexName) {
@@ -152,6 +210,13 @@ function buildIndexExpression(parameters, indexName) {
                 `Unsupported index: ${indexName}`
             );
     }
+
+    logImageStats(
+        result,
+        geometry,
+        indexName,
+        'INDEX STATISTICS'
+    );
 
     return result.serialize();
 }
