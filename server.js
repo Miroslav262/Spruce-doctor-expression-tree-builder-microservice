@@ -30,6 +30,25 @@ function initializeEarthEngine() {
     });
 }
 
+function logCollectionInfo(collection, indexName) {
+
+    collection.size().evaluate((count, error) => {
+
+        if (error) {
+            console.error(
+                `[${indexName}] Collection size error:`,
+                error
+            );
+
+            return;
+        }
+
+        console.log(
+            `[${indexName}] Number of Sentinel-2 images: ${count}`
+        );
+    });
+}
+
 function buildIndexExpression(parameters, indexName) {
 
     const feature = JSON.parse(parameters.geoJson);
@@ -73,6 +92,8 @@ function buildIndexExpression(parameters, indexName) {
                 cloudMax
             )
         );
+    logCollectionInfo(initialCollection, `${indexName} BEFORE CLOUD FILTER`);
+    logCollectionInfo(collection, `${indexName} AFTER CLOUD FILTER`);
 
     const composite = collection
         .map(maskS2clouds)
